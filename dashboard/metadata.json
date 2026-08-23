@@ -1,0 +1,7 @@
+{
+  "name": "UAV–ASV Flood Response Command",
+  "description": "Real-time mission-control dashboard for emergency operators coordinating UAV computer-vision flood surveillance and Autonomous Surface Vessel (ASV) rescue operations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+

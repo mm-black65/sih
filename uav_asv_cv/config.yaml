@@ -1,0 +1,174 @@
+video:
+  input_dir: data/videos
+  output_dir: output/videos
+  output_filename_suffix: _analyzed
+  show_preview: false
+  save_frames: false
+  frames_output_dir: output/frames
+
+detection:
+  model_path: yolov8n.pt
+  confidence_threshold: 0.40
+  iou_threshold: 0.45
+  max_detections: 300
+  device: null
+  
+  target_classes:
+    - person
+    - car
+    - truck
+    - bus
+    - motorcycle
+    - boat
+  
+  class_confidence_thresholds:
+    person: 0.35
+    car: 0.40
+    truck: 0.40
+    bus: 0.40
+    motorcycle: 0.35
+    boat: 0.30
+  
+  enabled_classes:
+    person: true
+    car: true
+    truck: true
+    bus: true
+    motorcycle: true
+    boat: true
+
+tracking:
+  enabled: true
+  algorithm: bytetrack
+  track_high_thresh: 0.40
+  track_low_thresh: 0.20
+  new_track_thresh: 0.50
+  track_buffer: 30
+  match_thresh: 0.50
+  max_history_length: 100
+  min_track_length: 1
+
+flood:
+  enabled: true
+  method: color_threshold  # Options: color_threshold, edge_detection, adaptive
+  hsv_lower: [90, 50, 50]  # HSV lower bound for water (blue-ish)
+  hsv_upper: [140, 255, 255]  # HSV upper bound for water
+  min_area_percent: 1.0  # Minimum flood area to report (percentage)
+  use_morphology: true  # Apply morphological operations
+  morphology_kernel_size: 5
+  use_edge_detection: false  # Combine with edge detection
+  edge_threshold1: 50
+  edge_threshold2: 150
+  visualize: true  # Show flood overlay
+  overlay_alpha: 0.3  # Transparency of flood overlay
+  flood_color: [255, 100, 0]  # BGR color for flood overlay (orange-ish)
+
+overlay:
+  font_scale: 0.7
+  font_thickness: 2
+  font_color: [255, 255, 255]
+  background_color: [0, 0, 0]
+  position: "top_left"
+  show_confidence: true
+  box_thickness: 2
+  
+  detection_colors:
+    person: [0, 255, 0]
+    car: [255, 0, 0]
+    truck: [0, 0, 255]
+    bus: [255, 255, 0]
+    motorcycle: [0, 255, 255]
+    boat: [255, 0, 255]
+    default: [255, 255, 255]
+  
+  show_statistics: true
+  statistics_position: "top_right"
+  
+  show_track_id: true
+  show_trajectory: true
+  trajectory_length: 30
+  trajectory_thickness: 2
+  track_id_font_scale: 0.5
+  track_id_font_thickness: 1
+
+object_categories:
+  vehicles: ["car", "truck", "bus", "motorcycle"]
+  watercraft: ["boat"]
+  persons: ["person"]
+
+analysis:
+  enabled: true
+  movement_threshold: 5.0  # Pixels per frame to consider as moving
+  stationary_frames: 10  # Frames with low movement to classify as STATIONARY
+  proximity_threshold: 50  # Pixels to flood region to consider "near_flood"
+  isolation_threshold: 100  # Pixels to nearest person to consider "isolated"
+  group_distance: 80  # Pixels to consider persons as group
+  min_visible_frames: 5  # Minimum frames to analyze movement
+  flood_proximity_high: 30  # Very close to flood (high risk)
+  flood_proximity_medium: 80  # Moderately close to flood (medium risk)
+
+risk:
+  enabled: true
+  high_threshold: 0.70
+  critical_threshold: 0.90
+  factors:
+    flood_coverage: 0.30
+    people_count: 0.25
+    high_priority_count: 0.25
+    obstacles: 0.20
+  priority:
+    near_flood_weight: 0.40
+    low_movement_weight: 0.30
+    isolation_weight: 0.30
+    high_threshold: 0.65
+    medium_threshold: 0.35
+  
+zones:
+  enabled: true
+  rows: 3
+  columns: 3
+  labels: ["A1", "A2", "A3", "B1", "B2", "B3", "C1", "C2", "C3"]
+  safe_flood_threshold: 10.0  # Max flood % to consider zone SAFE
+  high_priority_person_threshold: 1  # Persons to mark zone HIGH_PRIORITY
+  
+route:
+  enabled: true
+  analyze_zones: true
+  recommend_safe_zone: true
+  avoid_flooded: true
+  avoid_obstructed: true
+
+thermal:
+  enabled: true
+  colormap: inferno  # Options: inferno, jet, hot, magma, plasma, viridis
+  contrast_enhancement: 1.5  # Contrast multiplier
+  brightness_adjustment: 0  # Brightness adjustment (-100 to 100)
+  output_separate_video: true  # Create separate thermal video
+  blend_with_original: false  # Blend thermal with original frame
+  blend_alpha: 0.5  # Blend ratio if blending enabled
+
+telemetry:
+  enabled: true
+  format: jsonl  # jsonl or json
+  mission_id: "UAV-001"
+  output_dir: output/telemetry
+  events_dir: output/events
+  include_detections: true
+  include_tracks: true
+  include_flood: true
+  include_zones: true
+  include_risk: true
+  include_priorities: true
+  event_debounce_frames: 30  # Minimum frames between same event typ
+
+visualization:
+  enabled: true
+  show_zone_grid: true
+  show_risk_banner: true
+  show_priority_labels: true
+  show_route_recommendation: true
+  generate_heatmap: true
+  heatmap_alpha: 0.3
+  zone_grid_color: [200, 200, 200]
+  zone_grid_thickness: 1
+  risk_banner_height: 40

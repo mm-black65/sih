@@ -1,0 +1,11 @@
+.venv/
+**/node_modules/
+dashboard/node_modules/
+dashboard/build/
+dashboard/dist/
+dashboard/.DS_Store
+dashboard/*.log
+dashboard/.env*
+!dashboard/.env.example
+uav_asv_cv/yolov8n.pt
+uav_asv_cv/*.pt
