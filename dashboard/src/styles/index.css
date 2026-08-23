@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --bg-main: #000000;
+    --bg-card: #121212;
+    --bg-card-header: #181818;
+    --border-card: #262626;
+    --text-primary: #f5f5f5;
+    --text-secondary: #9e9e9e;
+    --text-muted: #616161;
+    
+    /* EOC Dashboard Signature Colors from Reference */
+    --eoc-green: #00e676;
+    --eoc-orange: #ff6b00;
+    --eoc-blue: #1e88e5;
+    --eoc-yellow: #ffea00;
+    --eoc-chartreuse: #a6e22e;
+    
+    color-scheme: dark;
+  }
+
+  html {
+    background-color: #000000;
+    color: #f5f5f5;
+    font-family: 'Barlow Semi Condensed', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  body {
+    background-color: #000000;
+    color: #f5f5f5;
+    font-family: 'Barlow Semi Condensed', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    min-height: 100vh;
+  }
+}
+
+.font-dashboard {
+  font-family: 'Barlow Semi Condensed', 'Inter', sans-serif;
+}
+
+.font-mono {
+  font-family: 'Roboto Mono', monospace;
+}
+
+/* EOC Operations Dashboard Scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: #000000;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #262626;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #404040;
+}
+
+/* Subtle map grid */
+.tactical-grid-bg {
+  background-size: 24px 24px;
+  background-image: 
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+}
+
+

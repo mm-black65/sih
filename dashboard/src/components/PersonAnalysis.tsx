@@ -1,11 +1,13 @@
 import React from 'react';
 import { useApp } from '../state/AppContext';
 import DonutChart from './charts/DonutChart';
+import DispatchModal from './DispatchModal';
 
 const PersonAnalysis: React.FC = () => {
   const { state, selectPerson } = useApp();
   const [priorityFilter, setPriorityFilter] = React.useState('All');
   const [movementFilter, setMovementFilter] = React.useState('All');
+  const [dispatchTarget, setDispatchTarget] = React.useState<{ type: 'PERSON'; id: string; zone?: string } | null>(null);
   
   const filteredPeople = state.people.filter(p => {
     if (priorityFilter !== 'All' && p.priority !== priorityFilter) return false;
@@ -18,6 +20,10 @@ const PersonAnalysis: React.FC = () => {
     { name: 'MEDIUM', value: state.people.filter(p => p.priority === 'MEDIUM').length, color: '#F59E0B' },
     { name: 'LOW', value: state.people.filter(p => p.priority === 'LOW').length, color: '#10B981' },
   ];
+
+  const handleDispatch = (personId: string, zone: string) => {
+    setDispatchTarget({ type: 'PERSON', id: personId, zone });
+  };
 
   return (
     <div className="card" style={{ marginBottom: '16px' }}>
@@ -51,6 +57,7 @@ const PersonAnalysis: React.FC = () => {
               <th>MOVEMENT</th>
               <th>PRIORITY</th>
               <th>LAST SEEN</th>
+              <th>ACTION</th>
             </tr>
           </thead>
           <tbody>
@@ -60,7 +67,7 @@ const PersonAnalysis: React.FC = () => {
                 onClick={() => selectPerson(person.id)}
                 style={{ 
                   background: state.selectedPersonId === person.id ? '#EFF6FF' : undefined,
-                  cursor: 'pointer'
+                  cursor: 'pointer',
                 }}
               >
                 <td><strong>{person.id}</strong></td>
@@ -75,11 +82,40 @@ const PersonAnalysis: React.FC = () => {
                   </span>
                 </td>
                 <td>{person.lastSeen}s ago</td>
+                <td>
+                  <button
+                    className="btn btn-primary"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDispatch(person.id, person.zone);
+                    }}
+                    style={{
+                      background: '#3B82F6',
+                      color: 'white',
+                      borderColor: '#3B82F6',
+                      fontSize: '10px',
+                      padding: '4px 10px',
+                    }}
+                  >
+                    🚀 Dispatch
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {/* Dispatch Modal */}
+      {dispatchTarget && (
+        <DispatchModal
+          isOpen={!!dispatchTarget}
+          onClose={() => setDispatchTarget(null)}
+          targetType="PERSON"
+          targetId={dispatchTarget.id}
+          targetZone={dispatchTarget.zone}
+        />
+      )}
     </div>
   );
 };

@@ -1,4 +1,6 @@
 import React from 'react';
+import { useApp, NavigationSection } from '../state/AppContext';
+import MiniMap from './MiniMap';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -6,18 +8,24 @@ interface SidebarProps {
 }
 
 const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
-  const [activeSection, setActiveSection] = React.useState('dashboard');
+  const { currentSection, setCurrentSection } = useApp();
 
-  const menuItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: '📊' },
-    { id: 'mission', label: 'Mission Control', icon: '🎯' },
-    { id: 'analytics', label: 'Analytics', icon: '📈' },
-    { id: 'alerts', label: 'Alerts', icon: '🔔' },
-    { id: 'telemetry', label: 'Telemetry', icon: '📡' },
-    { id: 'settings', label: 'Settings', icon: '⚙️' },
-    { id: 'logs', label: 'System Logs', icon: '📋' },
-    { id: 'devices', label: 'Devices', icon: '🔌' },
+  const menuItems: Array<{ id: NavigationSection; label: string; icon: string; description: string }> = [
+    { id: 'dashboard', label: 'Dashboard', icon: '📊', description: 'Main overview' },
+    { id: 'mission', label: 'Mission Control', icon: '🎯', description: 'UAV/ASV controls' },
+    { id: 'analytics', label: 'Analytics', icon: '📈', description: 'Charts and trends' },
+    { id: 'alerts', label: 'Alerts', icon: '🔔', description: 'Alert center' },
+    { id: 'telemetry', label: 'Telemetry', icon: '📡', description: 'Raw data packets' },
+    { id: 'settings', label: 'Settings', icon: '⚙️', description: 'System configuration' },
+    { id: 'logs', label: 'System Logs', icon: '📋', description: 'Activity history' },
+    { id: 'devices', label: 'Devices', icon: '🔌', description: 'Connected hardware' },
+    { id: 'ai-analysis', label: 'AI Analysis', icon: '🤖', description: 'AI-powered insights' },
   ];
+
+  const handleNavigate = (section: NavigationSection) => {
+    setCurrentSection(section);
+    onClose();
+  };
 
   return (
     <>
@@ -41,8 +49,8 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       <div style={{
         position: 'fixed',
         top: 0,
-        left: isOpen ? 0 : '-280px',
-        width: '260px',
+        left: isOpen ? 0 : '-300px',
+        width: '280px',
         height: '100vh',
         background: 'var(--bg-white)',
         borderRight: '1px solid var(--border-color)',
@@ -82,43 +90,61 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
             ✕
           </button>
         </div>
-
+<div style={{ padding: '8px', borderBottom: '1px solid var(--border-color)' }}>
+  <MiniMap />
+</div>
         {/* Menu Items */}
         <nav style={{ flex: 1, overflowY: 'auto', padding: '8px' }}>
+          
           {menuItems.map(item => (
             <button
               key={item.id}
-              onClick={() => setActiveSection(item.id)}
+              onClick={() => handleNavigate(item.id)}
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 gap: '12px',
                 width: '100%',
                 padding: '10px 12px',
-                background: activeSection === item.id ? 'var(--hover-bg)' : 'transparent',
-                border: 'none',
+                background: currentSection === item.id ? 'var(--hover-bg)' : 'transparent',
+                border: currentSection === item.id ? '1px solid var(--accent-blue)' : '1px solid transparent',
                 borderRadius: '6px',
                 cursor: 'pointer',
                 fontSize: '13px',
-                color: activeSection === item.id ? 'var(--accent-blue)' : 'var(--text-primary)',
-                fontWeight: activeSection === item.id ? 600 : 400,
+                color: currentSection === item.id ? 'var(--accent-blue)' : 'var(--text-primary)',
+                fontWeight: currentSection === item.id ? 600 : 400,
                 marginBottom: '2px',
                 transition: 'all 0.2s',
                 textAlign: 'left',
               }}
               onMouseEnter={(e) => {
-                if (activeSection !== item.id) {
+                if (currentSection !== item.id) {
                   (e.target as HTMLButtonElement).style.background = 'var(--hover-bg)';
                 }
               }}
               onMouseLeave={(e) => {
-                if (activeSection !== item.id) {
+                if (currentSection !== item.id) {
                   (e.target as HTMLButtonElement).style.background = 'transparent';
                 }
               }}
             >
-              <span style={{ fontSize: '16px' }}>{item.icon}</span>
-              <span>{item.label}</span>
+              <span style={{ fontSize: '18px', width: '24px', textAlign: 'center' }}>{item.icon}</span>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: '13px', fontWeight: currentSection === item.id ? 600 : 500 }}>
+                  {item.label}
+                </div>
+                <div style={{ fontSize: '10px', color: 'var(--text-secondary)' }}>
+                  {item.description}
+                </div>
+              </div>
+              {currentSection === item.id && (
+                <span style={{ 
+                  width: '6px', 
+                  height: '6px', 
+                  background: 'var(--accent-blue)', 
+                  borderRadius: '50%',
+                }} />
+              )}
             </button>
           ))}
         </nav>
@@ -130,8 +156,14 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           fontSize: '11px',
           color: 'var(--text-secondary)',
         }}>
-          <div>Version: 1.0.0</div>
-          <div>Status: <span style={{ color: '#10B981' }}>● Operational</span></div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+            <span>Version:</span>
+            <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>1.0.0</span>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <span>Status:</span>
+            <span style={{ color: '#10B981', fontWeight: 600 }}>● Operational</span>
+          </div>
         </div>
       </div>
     </>

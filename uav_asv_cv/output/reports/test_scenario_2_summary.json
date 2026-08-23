@@ -1,0 +1,15 @@
+{
+  "video": "test_scenario_2.mp4",
+  "total_frames": 150,
+  "total_detections": 0,
+  "total_tracks": 0,
+  "total_persons": 0,
+  "total_vehicles": 0,
+  "total_watercraft": 0,
+  "frames_with_flood": 150,
+  "average_flood_percent": 6611.525716145833,
+  "high_priority_persons": 0,
+  "events_generated": 5,
+  "processing_time": 16.235095500946045,
+  "average_fps": 9.239243464336829
+}

@@ -9,3 +9,14 @@ dashboard/.env*
 !dashboard/.env.example
 uav_asv_cv/yolov8n.pt
 uav_asv_cv/*.pt
+# Generated CV outputs
+uav_asv_cv/output/videos/*.mp4
+uav_asv_cv/output/videos/*.avi
+uav_asv_cv/output/videos/*.mov
+
+# Generated UAV/CV videos
+dashboard/public/videos/*.mp4
+uav_asv_cv/output/videos/*.mp4
+# Python cache
+__pycache__/
+*.py[cod]

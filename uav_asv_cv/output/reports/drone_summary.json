@@ -1,0 +1,15 @@
+{
+  "video": "drone.mp4",
+  "total_frames": 2421,
+  "total_detections": 511,
+  "total_tracks": 511,
+  "total_persons": 4,
+  "total_vehicles": 454,
+  "total_watercraft": 53,
+  "frames_with_flood": 745,
+  "average_flood_percent": 2737.768403983409,
+  "high_priority_persons": 2,
+  "events_generated": 33,
+  "processing_time": 492.5990102291107,
+  "average_fps": 4.914747999339216
+}

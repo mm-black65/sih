@@ -128,3 +128,59 @@ export interface DrillScenario {
   dangerLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
   icon: string;
 }
+
+export type VehicleControlMode = 'AUTO' | 'MANUAL';
+
+export interface VehicleControls {
+  throttle: number; // 0-100
+  steering: number; // -100 to 100
+  mode: VehicleControlMode;
+}
+
+export interface MissionControlState {
+  missionPaused: boolean;
+  rthActive: boolean;
+  emergencyStop: boolean;
+}
+
+export type ZoneId = 'A1' | 'A2' | 'A3' | 'B1' | 'B2' | 'B3' | 'C1' | 'C2' | 'C3';
+
+export interface ZoneInfo {
+  status: 'SAFE' | 'FLOODED' | 'OBSTRUCTED' | 'HIGH PRIORITY' | 'UNKNOWN';
+  floodCoverage?: number;
+  peopleCount?: number;
+  obstacleCount?: number;
+}
+
+export interface PersonDetection {
+  id: string;
+  gridZone: ZoneId;
+  normalizedCoords?: { x: number; y: number };
+  priority: 'HIGH' | 'MEDIUM' | 'LOW' | 'CRITICAL';
+  movement: 'MOVING' | 'STATIONARY' | 'UNKNOWN';
+  distanceToFloodMeters: number;
+  notes?: string;
+}
+
+export interface DetectedObject {
+  id: string;
+  type: 'obstacle' | 'debris' | 'boat' | 'vehicle';
+  coords?: { x: number; y: number };
+}
+
+export interface MissionTelemetryPacket {
+  drone: {
+    position: { x: number; y: number };
+    headingDegrees: number;
+    altitudeMeters?: number;
+    gimbalPitchDegrees?: number;
+    speedMps: number;
+  };
+  asv: {
+    position: { x: number; y: number };
+    headingDegrees: number;
+  };
+  persons: PersonDetection[];
+  zones: Record<ZoneId, ZoneInfo>;
+  objects: DetectedObject[];
+}
