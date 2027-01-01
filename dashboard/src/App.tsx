@@ -38,6 +38,7 @@ from './types/telemetry';
 import './styles/global.css';
 import './styles/themes.css';
 import './styles/index.css';
+import ESP32Control from './components/ESP32Control';
 
 // Mock packet — matches the shape both map components expect
 const mockPacket: MissionTelemetryPacket = {
@@ -169,9 +170,8 @@ const DashboardContent: React.FC = () => {
   packet={mockPacket}
   selectedPersonId={selectedPersonId}
   onSelectPerson={handleSelectPerson}
-  rawVideoSrc="http://localhost:8000/api/raw-videos/drone.mp4"
-  analyzedVideoSrc="http://localhost:8000/api/videos/drone_analyzed.mp4"
-  thermalVideoSrc="http://localhost:8000/api/videos/drone_thermal.mp4"
+  rawVideoSrc="/videos/drone.mp4"
+  analyzedVideoSrc="/videos/drone_analyzed.mp4"
 />
               </div>
               <div style={{ height: '640px' }}>
@@ -291,8 +291,13 @@ const DashboardContent: React.FC = () => {
       case 'logs':
         return <LogsPanel />;
 
-      case 'devices':
-        return <DevicesPanel />;
+     case 'devices':
+  return (
+    <div>
+      <DevicesPanel />
+      <ESP32Control />  
+    </div>
+  );
 
       default:
         return (

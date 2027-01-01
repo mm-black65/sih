@@ -1,6 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
 import {
-  Play, Pause, Maximize2, Volume2, VolumeX, Camera, Layers,
+  Play, Pause, Maximize2, Volume2, VolumeX, Camera,
   Flame, Crosshair, Radio, Moon, ArrowUpRight
 } from 'lucide-react';
 import { MissionTelemetryPacket } from '../types/telemetry';
@@ -13,7 +13,6 @@ interface UAVVideoProps {
   onSwapView?: () => void;
   rawVideoSrc?: string;
   analyzedVideoSrc?: string;
-  thermalVideoSrc?: string;
 }
 
 export type VideoSensorMode = 'ANALYZED' | 'RAW' | 'THERMAL' | 'NVG';
@@ -24,8 +23,7 @@ export const UAVVideo: React.FC<UAVVideoProps> = ({
   onSelectPerson,
   onSwapView,
   rawVideoSrc = 'http://localhost:8000/api/raw-videos/drone.mp4',
-  analyzedVideoSrc = 'http://localhost:8000/api/videos/drone_analyzed.mp4',
-  thermalVideoSrc = 'http://localhost:8000/api/videos/drone_thermal.mp4',
+  analyzedVideoSrc = 'http://localhost:8000/api/raw-videos/drone.mp4', // Fallback to raw if analyzed not available
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -38,27 +36,19 @@ export const UAVVideo: React.FC<UAVVideoProps> = ({
   const [frameNumber, setFrameNumber] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [crosshairActive, setCrosshairActive] = useState(true);
-  const [showSegmentation, setShowSegmentation] = useState(true);
   const [showRadar, setShowRadar] = useState(true);
-  const [videoSrc, setVideoSrc] = useState(analyzedVideoSrc);
+  const [videoSrc, setVideoSrc] = useState(rawVideoSrc);
 
-  // Update video source when mode changes
-  useEffect(() => {
-    switch (viewMode) {
-      case 'THERMAL':
-        setVideoSrc(thermalVideoSrc);
-        break;
-      case 'RAW':
-        setVideoSrc(rawVideoSrc);
-        break;
-      case 'ANALYZED':
-      case 'NVG':
-      default:
-        setVideoSrc(analyzedVideoSrc);
-        break;
-    }
-    setFrameNumber(0);
-  }, [viewMode, rawVideoSrc, analyzedVideoSrc, thermalVideoSrc]);
+  // Always use raw video - CSS filters handle mode differences
+ // AI Edge uses analyzed video, others use raw video
+useEffect(() => {
+  if (viewMode === 'ANALYZED') {
+    setVideoSrc(analyzedVideoSrc);
+  } else {
+    setVideoSrc(rawVideoSrc);
+  }
+  setFrameNumber(0);
+}, [viewMode, rawVideoSrc, analyzedVideoSrc]);
 
   // Video play/pause sync
   useEffect(() => {
@@ -86,7 +76,7 @@ export const UAVVideo: React.FC<UAVVideoProps> = ({
     return () => video.removeEventListener('timeupdate', handleTimeUpdate);
   }, [videoSrc]);
 
-  // HUD animation loop
+  // HUD animation loop - ONLY crosshair and radar
   useEffect(() => {
     let animId: number;
     let lastTime = performance.now();
@@ -115,102 +105,8 @@ export const UAVVideo: React.FC<UAVVideoProps> = ({
       const height = canvas.height;
       const t = time * 0.001;
 
-      // Clear canvas - transparent
+      // Clear canvas - fully transparent
       ctx.clearRect(0, 0, width, height);
-
-      // Skip overlays in RAW mode
-      if (viewMode === 'RAW') {
-        animId = requestAnimationFrame(render);
-        return;
-      }
-
-      // Water segmentation overlay
-      if (viewMode === 'ANALYZED' && showSegmentation) {
-        ctx.save();
-        ctx.fillStyle = 'rgba(6, 182, 212, 0.15)';
-        ctx.strokeStyle = 'rgba(6, 182, 212, 0.75)';
-        ctx.lineWidth = 1.5;
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath();
-        ctx.moveTo(width * 0.22, 0);
-        ctx.bezierCurveTo(width * 0.5, height * 0.22, width * 0.34, height * 0.58, width * 0.12, height);
-        ctx.lineTo(width, height);
-        ctx.lineTo(width, 0);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.restore();
-      }
-
-      // Draw detected objects
-      if (viewMode === 'ANALYZED') {
-        (packet.objects || []).forEach(obj => {
-          const ox = (obj.videoBbox?.x ?? 0) * width;
-          const oy = (obj.videoBbox?.y ?? 0) * height;
-          const ow = (obj.videoBbox?.w ?? 0.05) * width;
-          const oh = (obj.videoBbox?.h ?? 0.05) * height;
-
-          const isObstacle = obj.type === 'obstacle';
-          const boxColor = isObstacle ? '#f59e0b' : '#10b981';
-          
-          ctx.save();
-          ctx.strokeStyle = boxColor;
-          ctx.lineWidth = 1.5;
-          ctx.strokeRect(ox, oy, ow, oh);
-          ctx.fillStyle = boxColor;
-          ctx.fillRect(ox, oy - 14, Math.max(60, ow), 14);
-          ctx.fillStyle = '#000000';
-          ctx.font = 'bold 9px monospace';
-          ctx.fillText((obj.type || 'OBJECT').toUpperCase(), ox + 3, oy - 3);
-          ctx.restore();
-        });
-
-        // Draw person bounding boxes
-        (packet.persons || []).forEach(p => {
-          const bbox = p.videoBbox || { x: p.normalizedCoords?.x ?? 0.5, y: p.normalizedCoords?.y ?? 0.5, w: 0.08, h: 0.16 };
-          const px = (bbox.x ?? 0.5) * width;
-          const py = (bbox.y ?? 0.5) * height;
-          const pw = (bbox.w ?? 0.08) * width;
-          const ph = (bbox.h ?? 0.16) * height;
-          const isSelected = p.id === selectedPersonId;
-          const isHighPri = p.priority === 'HIGH' || p.priority === 'CRITICAL';
-          const boxColor = isHighPri ? '#ef4444' : p.priority === 'MEDIUM' ? '#f59e0b' : '#06b6d4';
-          
-          ctx.save();
-          ctx.strokeStyle = boxColor;
-          ctx.lineWidth = isSelected ? 2.5 : isHighPri ? 2 : 1.2;
-          ctx.strokeRect(px, py, pw, ph);
-
-          if (isHighPri) {
-            const pulse = (Math.sin(t * 5) + 1) * 2;
-            ctx.strokeStyle = 'rgba(239, 68, 68, 0.45)';
-            ctx.strokeRect(px - pulse, py - pulse, pw + pulse * 2, ph + pulse * 2);
-          }
-
-          const pConfStr = (typeof p.confidence === 'number' ? p.confidence : 0.95).toFixed(2);
-          const tagText = `${p.id} [${pConfStr}]`;
-          ctx.font = 'bold 9px monospace';
-          const tagW = ctx.measureText(tagText).width + 8;
-          ctx.fillStyle = boxColor;
-          ctx.fillRect(px, py - 16, tagW, 16);
-          ctx.fillStyle = '#000000';
-          ctx.fillText(tagText, px + 4, py - 4);
-          
-          if (isSelected) {
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 1.5;
-            const rSize = 10;
-            ctx.beginPath();
-            ctx.moveTo(px - 6, py - 6 + rSize); ctx.lineTo(px - 6, py - 6); ctx.lineTo(px - 6 + rSize, py - 6);
-            ctx.moveTo(px + pw + 6 - rSize, py - 6); ctx.lineTo(px + pw + 6, py - 6); ctx.lineTo(px + pw + 6, py - 6 + rSize);
-            ctx.moveTo(px - 6, py + ph + 6 - rSize); ctx.lineTo(px - 6, py + ph + 6); ctx.lineTo(px - 6 + rSize, py + ph + 6);
-            ctx.moveTo(px + pw + 6 - rSize, py + ph + 6); ctx.lineTo(px + pw + 6, py + ph + 6); ctx.lineTo(px + pw + 6, py + ph + 6 - rSize);
-            ctx.stroke();
-          }
-          ctx.restore();
-        });
-      }
 
       // Crosshair
       if (crosshairActive) {
@@ -285,26 +181,7 @@ export const UAVVideo: React.FC<UAVVideoProps> = ({
 
     animId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(animId);
-  }, [isPlaying, viewMode, showSegmentation, crosshairActive, showRadar, packet, selectedPersonId]);
-
-  const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const clickX = (e.clientX - rect.left) / rect.width;
-    const clickY = (e.clientY - rect.top) / rect.height;
-
-    const found = packet.persons.find(p => {
-      const b = p.videoBbox;
-      if (!b) return false;
-      return clickX >= b.x && clickX <= b.x + b.w && clickY >= b.y && clickY <= b.y + b.h;
-    });
-
-    if (found) {
-      soundEffects.playClick();
-      onSelectPerson(found.id);
-    }
-  };
+  }, [crosshairActive, showRadar]);
 
   const toggleFullscreen = () => {
     if (!containerRef.current) return;
@@ -322,10 +199,25 @@ export const UAVVideo: React.FC<UAVVideoProps> = ({
     const canvas = canvasRef.current;
     if (!canvas) return;
     const link = document.createElement('a');
-    link.download = `UAV_CV_SNAPSHOT_FRAME_${frameNumber}.png`;
+    link.download = `UAV_SNAPSHOT_FRAME_${frameNumber}.png`;
     link.href = canvas.toDataURL();
     link.click();
   };
+
+  // CSS filter based on view mode
+const getVideoFilter = (): string => {
+  switch (viewMode) {
+    case 'THERMAL':
+      return 'sepia(1) hue-rotate(-50deg) saturate(4) contrast(1.3) brightness(1.1)';
+    case 'NVG':
+      return 'brightness(1.6) contrast(1.4) hue-rotate(85deg) saturate(3)';
+    case 'RAW':
+      return 'none';
+    case 'ANALYZED':
+    default:
+      return 'none'; // No filter for analyzed video - it already has overlays
+  }
+};
 
   return (
     <div
@@ -387,37 +279,33 @@ export const UAVVideo: React.FC<UAVVideoProps> = ({
 
       {/* Video Viewport */}
       <div className="relative flex-1 bg-black min-h-[320px] sm:min-h-[400px] flex items-center justify-center overflow-hidden">
-        {/* Video Element */}
+        {/* Video Element - Raw video with CSS filters */}
         <video
+          key={viewMode}
           ref={videoRef}
           src={videoSrc}
           className="absolute inset-0 w-full h-full z-0"
-          style={{ objectFit: 'contain', background: '#000' }}
+          style={{ 
+            objectFit: 'contain', 
+            background: '#000',
+            filter: getVideoFilter(),
+          }}
           muted={isMuted}
           loop
           autoPlay
           playsInline
           crossOrigin="anonymous"
-          onError={(e) => {
-  const videoEl = e.currentTarget;
-  const err = videoEl.error;
-  console.error('Video error for:', videoSrc, {
-    code: err?.code,
-    message: err?.message,
-    // 1 = MEDIA_ERR_ABORTED, 2 = MEDIA_ERR_NETWORK, 3 = MEDIA_ERR_DECODE, 4 = MEDIA_ERR_SRC_NOT_SUPPORTED
-  });
-}}
-          onLoadedData={() => console.log('Video loaded:', videoSrc)}
+          onError={(e) => console.error('Video error:', e.currentTarget.error?.message)}
+          onCanPlay={() => console.log('CAN PLAY:', viewMode, videoSrc)}
         />
 
-        {/* HUD Canvas */}
+        {/* HUD Canvas - Only crosshair and radar */}
         <canvas
           ref={canvasRef}
           width={800}
           height={450}
-          onClick={handleCanvasClick}
           className="absolute inset-0 w-full h-full z-10"
-          style={{ pointerEvents: 'auto', background: 'transparent', objectFit: 'contain' }}
+          style={{ pointerEvents: 'none', background: 'transparent', objectFit: 'contain' }}
         />
 
         {/* Telemetry Top Left */}
@@ -484,12 +372,6 @@ export const UAVVideo: React.FC<UAVVideoProps> = ({
             <Radio className="w-4 h-4" />
             <span className="hidden md:inline">Radar</span>
           </button>
-          {viewMode === 'ANALYZED' && (
-            <button onClick={() => setShowSegmentation(!showSegmentation)} className={`px-3 py-2 rounded-md flex items-center gap-2 ${showSegmentation ? 'bg-sky-950 text-cyan-300 border border-cyan-800' : 'bg-[#070b12] border border-slate-700 text-slate-400'}`}>
-              <Layers className="w-4 h-4" />
-              <span className="hidden md:inline">Water Mask</span>
-            </button>
-          )}
         </div>
         <div className="flex items-center gap-2">
           <button onClick={() => setIsMuted(!isMuted)} className="p-2 rounded-md bg-[#070b12] border border-slate-700 text-slate-300">
